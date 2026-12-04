@@ -1,8 +1,17 @@
+import type { Metadata } from "next";
+import { pageMetadata } from "./seo";
 import Link from "next/link";
 import { Footer, Header } from "./components";
 import { readAdamJobs } from "../lib/adam-db";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = pageMetadata({
+  title: "Extreme Group | חברת השמה וגיוס הייטק — משרות AI, Data ופיתוח",
+  description: "Extreme Group — גיוס טכנולוגי והשמת מומחי הייטק. משרות פתוחות ב־AI, Data, פיתוח, DevOps וסייבר, והתאמה מדויקת בין ארגונים לטאלנטים בעזרת Data, AI ואוטומציה.",
+  path: "/",
+  absoluteTitle: true,
+});
 
 export default async function Home() {
   const allJobs = await readAdamJobs();

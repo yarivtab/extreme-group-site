@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "../seo";
 import Link from "next/link";
 import { Footer, Header } from "../components";
 import { insights } from "./data";
@@ -38,8 +39,8 @@ export default function InsightsPage() {
     <Footer />
   </main>;
 }
-export const metadata: Metadata = {
-  title: "תובנות על גיוס, AI וקריירה",
+export const metadata: Metadata = pageMetadata({
+  title: "תובנות על גיוס, AI וקריירה בהייטק",
   description: "מאמרים מקוריים, מחקר וסקרים על Recruiting Intelligence, גיוס טכנולוגי, Data, AI וקריירה.",
-  alternates: { canonical: "/insights" },
-};
+  path: "/insights",
+});

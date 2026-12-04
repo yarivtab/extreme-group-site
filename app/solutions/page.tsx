@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "../seo";
 import Link from "next/link";
 import { Footer, Header } from "../components";
 
-export const metadata: Metadata = { title: "פתרונות גיוס טכנולוגי לארגונים", description: "גיוס טכנולוגי, מומחים לפרויקטים ופתרונות AI ואוטומציה שמקצרים את הדרך מצורך עסקי לתוצאה.", alternates: { canonical: "/solutions" } };
+export const metadata: Metadata = pageMetadata({ title: "גיוס עובדי הייטק ופתרונות השמה לארגונים", description: "גיוס טכנולוגי והשמת עובדי הייטק, מומחים לפרויקטים ופתרונות AI ואוטומציה שמקצרים את הדרך מצורך עסקי לתוצאה.", path: "/solutions" });
 
 export default function SolutionsPage() {
   return <main><Header />

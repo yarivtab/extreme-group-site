@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "../seo";
 import Link from "next/link";
 import { Footer, Header } from "../components";
 import { readAdamJobs } from "../../lib/adam-db";
 import { JobsExplorer, type PublicJobCard } from "./JobsExplorer";
 
-export const metadata: Metadata = {
-  title: "מומחים ומשרות",
-  description: "משרות טכנולוגיות, התאמה חכמה והזדמנויות מקצועיות למומחים של Extreme.",
-  alternates: { canonical: "/experts" },
-};
+export const metadata: Metadata = pageMetadata({
+  title: "משרות הייטק פתוחות — AI, Data, פיתוח, DevOps וסייבר",
+  description: "משרות הייטק פתוחות בחברות מובילות: AI, Data, פיתוח תוכנה, DevOps, ענן וסייבר. התאמה אישית וליווי מקצועי של Extreme עד ההזדמנות הבאה שלכם.",
+  path: "/experts",
+});
 
 const reasons = [
   { number: "01", title: "מגוון פרויקטים", text: "גישה להזדמנויות בחברות מובילות, בצוותים טכנולוגיים ובפרויקטים שמשפיעים באמת — מתפקידי ליבה ועד אתגרי AI ו־Data." },

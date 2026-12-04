@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "../../../seo";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Footer, Header } from "../../../components";
@@ -14,7 +15,7 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const category = getJobCategory((await params).slug);
   if (!category) return {};
-  return { title: category.title, description: `${category.description} צפו במשרות פתוחות, דרישות מקצועיות והגישו מועמדות דרך Extreme.`, alternates: { canonical: `/jobs/category/${category.slug}` } };
+  return pageMetadata({ title: category.title, description: `${category.description} צפו במשרות פתוחות, דרישות מקצועיות והגישו מועמדות דרך Extreme.`, path: `/jobs/category/${category.slug}` });
 }
 
 export default async function JobCategoryPage({ params }: { params: Promise<{ slug: string }> }) {
