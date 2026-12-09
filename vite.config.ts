@@ -18,6 +18,7 @@ const localBindingConfig = {
     ADAM_COMPANY_TOKEN: process.env.ADAM_COMPANY_TOKEN ?? "",
     ADAM_SYNC_SECRET: process.env.ADAM_SYNC_SECRET ?? "",
     ADAM_API_BASE_URL: process.env.ADAM_API_BASE_URL ?? "https://services.adamtotal.co.il/api/Career",
+    CORETADO_PUBLISH_SECRET: process.env.CORETADO_PUBLISH_SECRET ?? "",
   },
   d1_databases: d1
     ? [

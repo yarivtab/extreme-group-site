@@ -1,6 +1,14 @@
 import { env } from "cloudflare:workers";
 import type { PublicAdamJob } from "./adam";
 import { createEditorialProjection, EDITORIAL_ENGINE_VERSION } from "./job-editorial";
+import {
+  readCoretadoJobBySlug,
+  readCoretadoJobs,
+  type CoretadoSalary,
+  type EmploymentType,
+  type StoredCoretadoJob,
+  type WorkMode,
+} from "./coretado-jobs";
 
 const createJobsSql = `CREATE TABLE IF NOT EXISTS adam_jobs (
   id INTEGER PRIMARY KEY,
@@ -128,7 +136,54 @@ export type StoredAdamJob = PublicAdamJob & {
   editorialFlags: string[];
   editorialEngineVersion: string;
   syncedAt: string;
+  source: "adam" | "coretado";
+  employmentType: EmploymentType | null;
+  workMode: WorkMode | null;
+  salary: CoretadoSalary | null;
+  isClosed: boolean;
 };
+
+const employmentTypeLabels: Record<EmploymentType, string> = {
+  FULL_TIME: "משרה מלאה",
+  PART_TIME: "משרה חלקית",
+  CONTRACTOR: "פרילנס / קבלן",
+  TEMPORARY: "משרה זמנית",
+  INTERN: "התמחות",
+  OTHER: "",
+};
+
+function coretadoAsStoredJob(job: StoredCoretadoJob): StoredAdamJob {
+  return {
+    id: job.publicId,
+    slug: job.slug,
+    title: job.title,
+    sourceTitle: job.title,
+    profession: job.profession,
+    subprofession: job.subprofession,
+    location: job.location,
+    areas: job.areas,
+    jobScope: job.employmentType ? employmentTypeLabels[job.employmentType] : "",
+    descriptionText: job.description,
+    requirementsText: job.requirements,
+    sourceDescriptionText: job.description,
+    sourceRequirementsText: job.requirements,
+    publicSummary: job.summary,
+    editorialStatus: "coretado_approved",
+    editorialConfidence: 100,
+    editorialFlags: [],
+    editorialEngineVersion: "coretado",
+    publishedAt: job.postedAt.slice(0, 10),
+    closesAt: job.validThrough ? job.validThrough.slice(0, 10) : null,
+    sourceUpdatedAt: job.updatedAt,
+    referralReward: 0,
+    syncedAt: job.updatedAt,
+    source: "coretado",
+    employmentType: job.employmentType,
+    workMode: job.workMode,
+    salary: job.salary,
+    isClosed: !job.isActive,
+  };
+}
 
 const publicJobSelect = `SELECT
   j.id, j.slug, j.title AS source_title,
@@ -171,17 +226,37 @@ function storedAdamJob(row: Record<string, unknown>): StoredAdamJob {
     sourceUpdatedAt: row.source_updated_at ? String(row.source_updated_at) : null,
     referralReward: Number(row.referral_reward || 0),
     syncedAt: String(row.synced_at),
+    source: "adam",
+    employmentType: null,
+    workMode: null,
+    salary: null,
+    isClosed: false,
   };
 }
 
-export async function readAdamJobs() {
+async function readAdamOnlyJobs() {
   await ensureAdamSchema();
   const result = await env.DB.prepare(`${publicJobSelect}
     WHERE j.is_active = 1 ORDER BY j.published_at DESC, j.id DESC`).all();
   return result.results.map((row) => storedAdamJob(row));
 }
 
+/**
+ * All public jobs: Coretado-published first, then Adam jobs that Coretado has
+ * not replaced yet. Name kept for the existing call sites.
+ */
+export async function readAdamJobs() {
+  const [coretado, adam] = await Promise.all([readCoretadoJobs(), readAdamOnlyJobs()]);
+  const replaced = new Set(coretado.map((job) => job.replacesAdamOrderId).filter((id): id is number => id !== null));
+  const merged = [...coretado.map(coretadoAsStoredJob), ...adam.filter((job) => !replaced.has(job.id))];
+  return merged.sort((a, b) => (b.publishedAt || "").localeCompare(a.publishedAt || ""));
+}
+
+/** Coretado jobs are returned even when closed (isClosed), so the page can say so. */
 export async function readAdamJobBySlug(slug: string) {
+  const coretado = await readCoretadoJobBySlug(slug);
+  if (coretado) return coretadoAsStoredJob(coretado);
+
   await ensureAdamSchema();
   const row = await env.DB.prepare(`${publicJobSelect}
     WHERE j.is_active = 1 AND j.slug = ? LIMIT 1`).bind(slug).first();
