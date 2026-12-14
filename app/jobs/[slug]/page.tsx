@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { Footer, Header } from "../../components";
 import { readAdamJobBySlug } from "../../../lib/adam-db";
-import { configuredSiteUrl, isoDate, jsonLd, schemaEmploymentTypes } from "../../seo";
+import { readCoretadoReplacementSlug } from "../../../lib/coretado-jobs";
+import { configuredSiteUrl, jsonLd } from "../../seo";
+import { buildJobPosting } from "../../../lib/job-schema";
 
 export const dynamic = "force-dynamic";
 
@@ -11,25 +13,36 @@ function blocks(value: string) {
   return value.split(/\n{2,}|\r?\n/).map((item) => item.trim()).filter(Boolean);
 }
 
+async function loadJob(slug: string) {
+  const job = await readAdamJobBySlug(slug);
+  if (job?.source === "adam") {
+    const replacement = await readCoretadoReplacementSlug(job.id);
+    if (replacement && replacement !== slug) permanentRedirect(`/jobs/${replacement}`);
+  }
+  return job;
+}
+
+const workModeLabels = { onsite: "עבודה מהמשרד", hybrid: "היברידי", remote: "עבודה מרחוק" } as const;
+
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  const job = await readAdamJobBySlug(slug);
+  const job = await loadJob(slug);
   if (!job) return {};
   const location = job.location || job.areas.join(" · ") || "ישראל";
-  const description = (job.publicSummary || job.descriptionText || `${job.profession} ב־${location}`).slice(0, 155);
-  const socialTitle = `${job.title} — ${location}`;
+  const description = (job.publicSummary || job.descriptionText || `${job.profession} ב־${location}`).replace(/\s+/g, " ").slice(0, 155);
+  const socialTitle = `${job.title} ב${location.replace(/^ב/, "")}`;
   return {
-    title: socialTitle,
+    title: job.isClosed ? `המשרה נסגרה: ${job.title}` : socialTitle,
     description,
     alternates: { canonical: `/jobs/${job.slug}` },
-    robots: { index: true, follow: true },
+    robots: job.isClosed ? { index: false, follow: true } : { index: true, follow: true },
     openGraph: { title: socialTitle, description, type: "article", url: `/jobs/${job.slug}`, siteName: "Extreme Group", locale: "he_IL" },
     twitter: { card: "summary_large_image", title: socialTitle, description },
   };
 }
 
 export default async function JobPage({ params }: { params: Promise<{ slug: string }> }) {
-  const job = await readAdamJobBySlug((await params).slug);
+  const job = await loadJob((await params).slug);
   if (!job) notFound();
 
   const location = job.location || job.areas.join(" · ") || "ישראל";
@@ -37,24 +50,7 @@ export default async function JobPage({ params }: { params: Promise<{ slug: stri
   const requirementBlocks = blocks(job.requirementsText);
   const intakeUrl = `/intake?track=career&role=${encodeURIComponent(job.title)}&jobId=${job.id}`;
   const siteUrl = configuredSiteUrl();
-  const employmentType = schemaEmploymentTypes(job.jobScope);
-  const isRemote = /remote|מרחוק|היברידי|hybrid/i.test(`${location} ${job.jobScope}`);
-  const jobPosting = {
-    "@context": "https://schema.org",
-    "@type": "JobPosting",
-    title: job.title,
-    description: [job.descriptionText, job.requirementsText].filter(Boolean).join("\n\n"),
-    url: `${siteUrl}/jobs/${job.slug}`,
-    identifier: { "@type": "PropertyValue", name: "Extreme Group", value: String(job.id) },
-    ...(isoDate(job.publishedAt) ? { datePosted: isoDate(job.publishedAt) } : {}),
-    ...(isoDate(job.closesAt) ? { validThrough: isoDate(job.closesAt) } : {}),
-    ...(employmentType.length ? { employmentType } : {}),
-    ...(job.profession ? { occupationalCategory: job.profession } : {}),
-    hiringOrganization: { "@type": "Organization", name: "Extreme Group", sameAs: siteUrl, logo: `${siteUrl}/extreme-logo.png` },
-    jobLocation: { "@type": "Place", address: { "@type": "PostalAddress", addressLocality: location, addressCountry: "IL" } },
-    ...(isRemote ? { jobLocationType: "TELECOMMUTE", applicantLocationRequirements: { "@type": "Country", name: "Israel" } } : {}),
-    directApply: true,
-  };
+  const jobPosting = job.isClosed ? null : buildJobPosting(job, siteUrl);
   const breadcrumbs = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -66,11 +62,12 @@ export default async function JobPage({ params }: { params: Promise<{ slug: stri
   };
 
   return <main className="job-page">
-    <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(jobPosting)} />
+    {jobPosting && <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(jobPosting)} />}
     <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(breadcrumbs)} />
     <Header />
     <article className="job-detail shell">
       <Link className="job-back" href="/experts#roles">→ חזרה לכל המשרות</Link>
+      {job.isClosed && <p className="job-closed-notice" role="status">המשרה הזו כבר אינה פעילה. <Link href="/experts#roles">למשרות הפתוחות ←</Link></p>}
       <div className="job-detail-head">
         <div><p className="kicker">{job.profession || "OPEN POSITION"}</p><h1>{job.title}</h1><p>הזדמנות מקצועית ב־Extreme</p></div>
         <Link className="button primary" href={intakeUrl}>הגשת מועמדות <span>←</span></Link>
@@ -79,6 +76,7 @@ export default async function JobPage({ params }: { params: Promise<{ slug: stri
         <div><dt>מיקום</dt><dd>{location}</dd></div>
         {job.areas.length > 0 && <div><dt>אזור</dt><dd>{job.areas.join(" · ")}</dd></div>}
         {job.jobScope && <div><dt>היקף משרה</dt><dd>{job.jobScope}</dd></div>}
+        {job.workMode && <div><dt>מודל עבודה</dt><dd>{workModeLabels[job.workMode]}</dd></div>}
         {job.subprofession && <div><dt>תחום משנה</dt><dd>{job.subprofession}</dd></div>}
         <div><dt>מספר משרה</dt><dd>{job.id}</dd></div>
       </dl>

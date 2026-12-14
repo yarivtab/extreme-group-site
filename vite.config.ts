@@ -26,6 +26,7 @@ const secretBackedVars = isProductionDeployBuild
   : {
       ADAM_COMPANY_TOKEN: process.env.ADAM_COMPANY_TOKEN ?? "",
       ADAM_SYNC_SECRET: process.env.ADAM_SYNC_SECRET ?? "",
+      CORETADO_PUBLISH_SECRET: process.env.CORETADO_PUBLISH_SECRET ?? "",
       OPENAI_API_KEY: process.env.OPENAI_API_KEY ?? "",
       RESEND_API_KEY: process.env.RESEND_API_KEY ?? "",
       RESEND_FROM_EMAIL: process.env.RESEND_FROM_EMAIL ?? "",
