@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Footer, Header } from "../../components";
 import { readAdamJobBySlug } from "../../../lib/adam-db";
+import { configuredSiteUrl } from "../../seo";
 
 export const dynamic = "force-dynamic";
 
@@ -47,9 +48,20 @@ export default async function JobPage({ params }: { params: Promise<{ slug: stri
     hiringOrganization: { "@type": "Organization", name: "Extreme Group", sameAs: "https://www.extreme.co.il" },
     jobLocation: { "@type": "Place", address: { "@type": "PostalAddress", addressLocality: location, addressCountry: "IL" } },
   };
+  const siteUrl = configuredSiteUrl();
+  const breadcrumb = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "דף הבית", item: siteUrl },
+      { "@type": "ListItem", position: 2, name: "משרות ומומחים", item: `${siteUrl}/experts` },
+      { "@type": "ListItem", position: 3, name: job.title, item: `${siteUrl}/jobs/${job.slug}` },
+    ],
+  };
 
   return <main className="job-page">
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jobPosting).replace(/</g, "\\u003c") }} />
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumb).replace(/</g, "\\u003c") }} />
     <Header />
     <article className="job-detail shell">
       <Link className="job-back" href="/experts#roles">→ חזרה לכל המשרות</Link>
@@ -70,7 +82,7 @@ export default async function JobPage({ params }: { params: Promise<{ slug: stri
           {requirementBlocks.length > 0 && <div><h2>דרישות התפקיד</h2><ul>{requirementBlocks.map((item) => <li key={item}>{item}</li>)}</ul></div>}
         </section>
         <div className="job-sidebar">
-          <aside className="job-apply-card"><span>השלב הבא</span><h2>נשמע מתאים?</h2><p>שלחו קורות חיים ונחזור אליכם אם נמצא חיבור נכון לתפקיד. בשלב הבדיקה הטופס עדיין אינו מעביר נתונים ל־Adam.</p><Link href={intakeUrl}>להגשת מועמדות ←</Link></aside>
+          <aside className="job-apply-card"><span>השלב הבא</span><h2>נשמע מתאים?</h2><p>מעלים קורות חיים פעם אחת. את שאר הפרטים נחלץ מהקובץ ונבקש השלמה רק אם צריך.</p><Link href={intakeUrl}>להגשת מועמדות ←</Link></aside>
           {job.referralReward > 0 && <section className="job-referral-card" aria-labelledby="referral-title">
             <small>REFERRAL</small><h2 id="referral-title">מכירים מישהו<br />שמתאים לתפקיד?</h2>
             <p>המליצו על מועמד או מועמדת. אם ההפניה תוביל לקליטה בהתאם לתנאי התוכנית, מענק ההפניה יהיה:</p>
