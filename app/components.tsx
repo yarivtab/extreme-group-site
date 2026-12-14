@@ -1,18 +1,32 @@
+"use client";
+
 import Link from "next/link";
+import { useState } from "react";
+
+const navLinks: [string, string][] = [
+  ["/experts", "מומחים"], ["/solutions", "ארגונים"], ["/insights", "תובנות"], ["/vision", "חזון"],
+];
 
 export function Header() {
+  const [menuOpen, setMenuOpen] = useState(false);
   return <header className="site-header"><div className="shell nav-wrap">
     <Link className="nav-cta" href="/intake?track=career">הגשת מועמדות <span>←</span></Link>
-    <nav aria-label="ניווט ראשי"><Link href="/experts">מומחים</Link><Link href="/solutions">ארגונים</Link><Link href="/insights">תובנות</Link><Link href="/vision">חזון</Link></nav>
+    <button
+      type="button"
+      className="nav-toggle"
+      aria-label={menuOpen ? "סגירת תפריט" : "פתיחת תפריט"}
+      aria-expanded={menuOpen}
+      onClick={() => setMenuOpen((open) => !open)}
+    ><span /><span /><span /></button>
+    <nav aria-label="ניווט ראשי" className={menuOpen ? "nav-open" : undefined}>
+      {navLinks.map(([href, label]) => <Link href={href} key={href} onClick={() => setMenuOpen(false)}>{label}</Link>)}
+    </nav>
     <Link href="/" className="brand" aria-label="Extreme Group דף הבית"><img className="brand-logo" src="/extreme-logo.png" alt="Extreme" width="238" height="46" /></Link>
   </div></header>;
 }
 
 export function Footer() {
   return <footer className="extreme-footer">
-    <Link className="exi-dock" href="/intake?track=career" aria-label="אקסי — התחילו התאמה חכמה">
-      <img src="/exi-avatar.png" alt="" width="900" height="900" /><span><small>MEET EXI</small><strong>מתחילים התאמה חכמה ←</strong></span>
-    </Link>
     <div className="shell footer-brand-row">
       <p>Recruiting Intelligence שמחבר אנשים להזדמנויות הנכונות.</p>
       <div className="footer-socials" aria-label="עקבו אחרינו"><a href="https://www.linkedin.com/company/extreme-technologies" target="_blank" rel="noreferrer">LinkedIn ↗</a><a href="https://on.fb.me/1Fe92Pr" target="_blank" rel="noreferrer">Facebook ↗</a><a href="https://bit.ly/1D2IoVF" target="_blank" rel="noreferrer">Instagram ↗</a></div>
