@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
+import { pageMetadata } from "../seo";
 import Link from "next/link";
 import { Footer, Header } from "../components";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "החזון שלנו",
   description: "החזון והמשימה של Extreme: לחבר אנשים, Data וטכנולוגיה כדי להפוך את הגיוס למדויק, מהיר ואנושי יותר.",
-  alternates: { canonical: "/vision" },
-};
+  path: "/vision",
+});
 
 const missionPillars = [
   { number: "01", title: "מבינים את הצורך", text: "מתחילים בתפקיד, בצוות ובסביבה שבה האדם צריך להצליח — לא רק ברשימת דרישות." },
